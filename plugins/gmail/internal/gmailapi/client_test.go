@@ -99,3 +99,121 @@ func TestHTTPClientEndpointsAndRetry(t *testing.T) {
 		t.Fatalf("CreateDraft() = %+v, err=%v", draft, err)
 	}
 }
+
+func TestHTTPClientThreadModifyAndSend(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/users/me/threads/t1":
+			_ = json.NewEncoder(w).Encode(apiThread{
+				ID: "t1",
+				Messages: []apiMessage{
+					{ID: "m1", ThreadID: "t1", Payload: apiPart{Headers: []apiHeader{{Name: "Subject", Value: "Hello"}}}},
+					{ID: "m2", ThreadID: "t1", Payload: apiPart{Headers: []apiHeader{{Name: "Subject", Value: "Re: Hello"}}}},
+				},
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/users/me/messages/m1/modify":
+			var body map[string][]string
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Errorf("decode modify body: %v", err)
+			}
+			_ = json.NewEncoder(w).Encode(apiMessage{
+				ID:       "m1",
+				ThreadID: "t1",
+				LabelIDs: body["addLabelIds"],
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/users/me/drafts/send":
+			var body map[string]string
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Errorf("decode send-draft body: %v", err)
+			}
+			_ = json.NewEncoder(w).Encode(apiMessage{
+				ID:       "sent-" + body["id"],
+				ThreadID: "t1",
+			})
+		case r.Method == http.MethodPost && r.URL.Path == "/users/me/messages/send":
+			var body map[string]string
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Errorf("decode send-message body: %v", err)
+			}
+			if body["raw"] == "" {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(apiMessage{
+				ID:       "sent-direct-1",
+				ThreadID: body["threadId"],
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	c := NewHTTPClient(srv.Client(), srv.URL)
+	c.sleep = func(time.Duration) {}
+	ctx := context.Background()
+
+	th, err := c.GetThread(ctx, "t1")
+	if err != nil {
+		t.Fatalf("GetThread() error = %v", err)
+	}
+	if th.ID != "t1" || len(th.Messages) != 2 || th.Messages[1].Subject != "Re: Hello" {
+		t.Fatalf("unexpected thread: %+v", th)
+	}
+
+	mod, err := c.ModifyMessageLabels(ctx, "m1", []string{"lbl-a", "lbl-b"}, []string{"UNREAD"})
+	if err != nil {
+		t.Fatalf("ModifyMessageLabels() error = %v", err)
+	}
+	if !mod.HasLabel("lbl-a") || !mod.HasLabel("lbl-b") || mod.HasLabel("UNREAD") {
+		t.Fatalf("unexpected labels after modify: %+v", mod.LabelIDs)
+	}
+
+	sentDraft, err := c.SendDraft(ctx, "d1")
+	if err != nil {
+		t.Fatalf("SendDraft() error = %v", err)
+	}
+	if sentDraft.ID != "sent-d1" {
+		t.Fatalf("SendDraft() ID = %q, want sent-d1", sentDraft.ID)
+	}
+
+	sentMsg, err := c.SendMessage(ctx, SendInput{
+		To:       "bob@example.com",
+		Subject:  "Status",
+		Body:     "All good",
+		ThreadID: "t9",
+	})
+	if err != nil {
+		t.Fatalf("SendMessage() error = %v", err)
+	}
+	if sentMsg.ID != "sent-direct-1" || sentMsg.ThreadID != "t9" {
+		t.Fatalf("SendMessage() = %+v", sentMsg)
+	}
+}
+
+func TestMessageHasLabel(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name   string
+		labels []string
+		query  string
+		want   bool
+	}{
+		{name: "present", labels: []string{"INBOX", "UNREAD"}, query: "UNREAD", want: true},
+		{name: "absent", labels: []string{"INBOX"}, query: "STARRED", want: false},
+		{name: "empty labels", labels: nil, query: "INBOX", want: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m := Message{LabelIDs: tc.labels}
+			if got := m.HasLabel(tc.query); got != tc.want {
+				t.Fatalf("HasLabel(%q) = %v, want %v", tc.query, got, tc.want)
+			}
+		})
+	}
+}

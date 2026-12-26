@@ -140,10 +140,10 @@ func stripHTML(in string) string {
 	return strings.TrimSpace(s)
 }
 
-// sanitizeHeader rejects CRLF injection in RFC 2822 headers.
+// sanitizeHeader rejects CRLF and NUL byte injection in RFC 2822 headers.
 func sanitizeHeader(name, value string) (string, error) {
-	if strings.ContainsAny(value, "\r\n") {
-		return "", fmt.Errorf("header %s contains illegal CR/LF characters", name)
+	if strings.ContainsAny(value, "\r\n\x00") {
+		return "", fmt.Errorf("header %s contains illegal CR/LF or NUL characters", name)
 	}
 	return strings.TrimSpace(value), nil
 }

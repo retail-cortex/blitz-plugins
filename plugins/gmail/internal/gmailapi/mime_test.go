@@ -51,13 +51,130 @@ func TestParseMessageMultipartAndHTMLFallback(t *testing.T) {
 func TestBuildRawMessageHeaderInjection(t *testing.T) {
 	t.Parallel()
 
-	_, err := BuildRawMessage(SendInput{
-		To:      "alice@example.com\r\nBcc: evil@example.com",
-		Subject: "Hi",
-		Body:    "Hello",
-	})
-	if err == nil || !strings.Contains(err.Error(), "CR/LF") {
-		t.Fatalf("expected CR/LF rejection error, got %v", err)
+	cases := []struct {
+		name string
+		in   SendInput
+	}{
+		{
+			name: "CRLF in To",
+			in:   SendInput{To: "alice@example.com\r\nBcc: evil@example.com", Subject: "Hi", Body: "Hello"},
+		},
+		{
+			name: "LF in Subject",
+			in:   SendInput{To: "alice@example.com", Subject: "Hi\nBcc: evil@example.com", Body: "Hello"},
+		},
+		{
+			name: "NUL byte in To",
+			in:   SendInput{To: "alice@example.com\x00Bcc: evil@example.com", Subject: "Hi", Body: "Hello"},
+		},
+		{
+			name: "NUL byte in Subject",
+			in:   SendInput{To: "alice@example.com", Subject: "Hi\x00Evil", Body: "Hello"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := BuildRawMessage(tc.in)
+			if err == nil || !strings.Contains(err.Error(), "CR/LF or NUL") {
+				t.Fatalf("expected CR/LF or NUL rejection error, got %v", err)
+			}
+		})
+	}
+}
+
+func TestParseMessageDecodingModes(t *testing.T) {
+	t.Parallel()
+
+	cases := []struct {
+		name     string
+		raw      *apiMessage
+		wantBody string
+		wantAtt  int
+	}{
+		{
+			name: "quoted-printable plain text",
+			raw: &apiMessage{
+				ID: "qp1",
+				Payload: apiPart{
+					MimeType: "text/plain",
+					Headers:  []apiHeader{{Name: "Content-Transfer-Encoding", Value: "quoted-printable"}},
+					Body: apiBody{
+						Data: base64.RawURLEncoding.EncodeToString([]byte("Hello=20World=21\r\nLine=32")),
+					},
+				},
+			},
+			wantBody: "Hello World!\r\nLine2",
+		},
+		{
+			name: "base64 url encoded with padding",
+			raw: &apiMessage{
+				ID: "b64-1",
+				Payload: apiPart{
+					MimeType: "text/plain",
+					Body: apiBody{
+						Data: base64.URLEncoding.EncodeToString([]byte("Padded body text")),
+					},
+				},
+			},
+			wantBody: "Padded body text",
+		},
+		{
+			name: "multipart plain text wins over html with attachment",
+			raw: &apiMessage{
+				ID: "mp1",
+				Payload: apiPart{
+					MimeType: "multipart/mixed",
+					Parts: []apiPart{
+						{
+							MimeType: "text/plain",
+							Body:     apiBody{Data: base64.RawURLEncoding.EncodeToString([]byte("Plain wins"))},
+						},
+						{
+							MimeType: "text/html",
+							Body:     apiBody{Data: base64.RawURLEncoding.EncodeToString([]byte("<p>HTML fallback</p>"))},
+						},
+						{
+							MimeType: "application/zip",
+							Filename: "archive.zip",
+							PartID:   "3",
+							Body:     apiBody{Size: 2048},
+						},
+					},
+				},
+			},
+			wantBody: "Plain wins",
+			wantAtt:  1,
+		},
+		{
+			name: "html-only fallback strips scripts and tags",
+			raw: &apiMessage{
+				ID: "html1",
+				Payload: apiPart{
+					MimeType: "text/html",
+					Body:     apiBody{Data: base64.RawURLEncoding.EncodeToString([]byte("<script>alert(1)</script><p>Only <b>HTML</b></p>"))},
+				},
+			},
+			wantBody: "Only HTML",
+		},
+		{
+			name:     "nil message returns zero value",
+			raw:      nil,
+			wantBody: "",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			msg := ParseMessage(tc.raw)
+			if msg.BodyText != tc.wantBody {
+				t.Fatalf("BodyText = %q, want %q", msg.BodyText, tc.wantBody)
+			}
+			if len(msg.Attachments) != tc.wantAtt {
+				t.Fatalf("len(Attachments) = %d, want %d", len(msg.Attachments), tc.wantAtt)
+			}
+		})
 	}
 }
 

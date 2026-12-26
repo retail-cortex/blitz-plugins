@@ -167,7 +167,8 @@ func resolveMax(flagVal, defaultVal int) int {
 	return flagVal
 }
 
-// SafeWorkspacePath ensures relPath resolves strictly within workspaceDir.
+// SafeWorkspacePath ensures relPath resolves strictly within workspaceDir,
+// including preventing symlink traversal outside the workspace.
 func SafeWorkspacePath(workspaceDir, relPath string) (string, error) {
 	trimmed := strings.TrimSpace(relPath)
 	if trimmed == "" {
@@ -180,15 +181,42 @@ func SafeWorkspacePath(workspaceDir, relPath string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("resolve workspace path: %w", err)
 	}
+	if resolvedBase, err := filepath.EvalSymlinks(absBase); err == nil {
+		absBase = resolvedBase
+	}
 	absTarget, err := filepath.Abs(filepath.Join(absBase, trimmed))
 	if err != nil {
 		return "", fmt.Errorf("resolve target path: %w", err)
 	}
-	rel, err := filepath.Rel(absBase, absTarget)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+	if !isWithinBase(absBase, absTarget) {
 		return "", fmt.Errorf("--write path %q escapes workspace directory", relPath)
 	}
+	// Resolve symlinks on the deepest existing ancestor to catch symlink escapes
+	// even when the target file itself does not yet exist.
+	checkPath := absTarget
+	for {
+		resolved, err := filepath.EvalSymlinks(checkPath)
+		if err == nil {
+			if !isWithinBase(absBase, resolved) {
+				return "", fmt.Errorf("--write path %q escapes workspace directory via symlink", relPath)
+			}
+			break
+		}
+		parent := filepath.Dir(checkPath)
+		if parent == checkPath {
+			break
+		}
+		checkPath = parent
+	}
 	return absTarget, nil
+}
+
+func isWithinBase(base, target string) bool {
+	rel, err := filepath.Rel(base, target)
+	if err != nil {
+		return false
+	}
+	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 func findLabelID(labels []gmailapi.Label, nameOrID string) (gmailapi.Label, bool) {
