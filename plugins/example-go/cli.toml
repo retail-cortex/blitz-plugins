@@ -1,0 +1,13 @@
+protocol = "blitz-plugin-cli/v1"
+runtime = "go"
+binary = "bin/{os}-{arch}/example-go"
+source = "cmd/example-go"
+timeout = "60s"
+
+[[commands]]
+name = "greet"
+summary = "Print a greeting using plugin configuration and workspace context"
+usage = "example-go greet [name]"
+writes_workspace = false
+network = false
+reload_workspace = false

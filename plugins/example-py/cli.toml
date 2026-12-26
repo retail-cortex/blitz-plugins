@@ -1,0 +1,14 @@
+protocol = "blitz-plugin-cli/v1"
+runtime = "python"
+entrypoint = "cli/main.py"
+python = ">=3.11"
+dependencies = []
+timeout = "60s"
+
+[[commands]]
+name = "greet"
+summary = "Print a greeting using plugin configuration and workspace context"
+usage = "example-py greet [name]"
+writes_workspace = false
+network = false
+reload_workspace = false

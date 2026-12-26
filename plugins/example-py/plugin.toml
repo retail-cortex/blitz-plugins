@@ -1,0 +1,5 @@
+name = "example-py"
+version = "0.1.0"
+description = "Minimal working Python plugin for the Blitz CLI and application"
+author = "Blitz Core Team"
+homepage = "https://github.com/retail-cortex/blitz-plugins"

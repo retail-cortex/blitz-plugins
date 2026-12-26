@@ -1,0 +1,85 @@
+name: CI (Python)
+
+on:
+  pull_request:
+    paths:
+      - "plugins/**"
+      - ".github/workflows/ci-python.yml"
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      plugins: ${{ steps.detect.outputs.plugins }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed Python plugins
+        id: detect
+        shell: bash
+        run: |
+          changed_dirs=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep '^plugins/' | awk -F'/' '{print $1 "/" $2}' | sort -u || true)
+          py_plugins=()
+
+          for dir in $changed_dirs; do
+            if [ -f "$dir/cli.toml" ]; then
+              if grep -q 'runtime = "python"' "$dir/cli.toml"; then
+                py_plugins+=("\"$dir\"")
+              fi
+            fi
+          done
+
+          if [ ${#py_plugins[@]} -eq 0 ]; then
+            echo "plugins=[]" >> "$GITHUB_OUTPUT"
+          else
+            json_arr=$(IFS=,; echo "[${py_plugins[*]}]")
+            echo "plugins=$json_arr" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.plugins != '[]' && needs.detect-changes.outputs.plugins != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJSON(needs.detect-changes.outputs.plugins) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.plugin }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "latest"
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Run pytest
+        shell: bash
+        run: |
+          # Read dependencies array from cli.toml using tomllib
+          deps=$(python3 -c '
+          import tomllib, sys
+          try:
+              with open("cli.toml", "rb") as f:
+                  data = tomllib.load(f)
+              deps = data.get("dependencies", [])
+              print(" ".join(f"--with {d}" for d in deps))
+          except Exception:
+              pass
+          ')
+
+          if [ -d "tests" ] || [ -f "test_*.py" ]; then
+            echo "Running pytest with dependencies: $deps"
+            uv run --python 3.12 --with pytest $deps pytest
+          else
+            echo "No tests directory found for ${{ matrix.plugin }}, skipping."
+          fi

@@ -1,0 +1,67 @@
+name: CI (Go)
+
+on:
+  pull_request:
+    paths:
+      - "plugins/**"
+      - ".github/workflows/ci-go.yml"
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      plugins: ${{ steps.detect.outputs.plugins }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed Go plugins
+        id: detect
+        shell: bash
+        run: |
+          changed_dirs=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep '^plugins/' | awk -F'/' '{print $1 "/" $2}' | sort -u || true)
+          go_plugins=()
+
+          for dir in $changed_dirs; do
+            if [ -f "$dir/cli.toml" ]; then
+              if grep -q 'runtime = "go"' "$dir/cli.toml"; then
+                go_plugins+=("\"$dir\"")
+              fi
+            fi
+          done
+
+          if [ ${#go_plugins[@]} -eq 0 ]; then
+            echo "plugins=[]" >> "$GITHUB_OUTPUT"
+          else
+            json_arr=$(IFS=,; echo "[${go_plugins[*]}]")
+            echo "plugins=$json_arr" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.plugins != '[]' && needs.detect-changes.outputs.plugins != ''
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJSON(needs.detect-changes.outputs.plugins) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.plugin }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+          cache-dependency-path: ${{ matrix.plugin }}/go.sum
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run go test
+        run: go test -race ./...

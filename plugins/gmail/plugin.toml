@@ -1,0 +1,5 @@
+name = "gmail"
+version = "0.1.0"
+description = "Gmail integration for Blitz: OAuth sign-in, reading, draft-first replies, tag suggestions, and day/time digests"
+author = "Blitz Core Team"
+homepage = "https://github.com/retail-cortex/blitz-plugins"

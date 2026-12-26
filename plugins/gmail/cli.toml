@@ -1,0 +1,117 @@
+protocol = "blitz-plugin-cli/v1"
+runtime = "go"
+binary = "bin/{os}-{arch}/gmail"
+source = "cmd/gmail"
+timeout = "180s"
+
+[[commands]]
+name = "login"
+summary = "Authenticate with Gmail using OAuth 2.0 PKCE loopback flow"
+usage = "gmail login [--account <name>] [--credentials <path>] [--readonly] [--no-browser]"
+writes_workspace = false
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "logout"
+summary = "Remove stored OAuth token and optionally revoke it with Google"
+usage = "gmail logout [--account <name>] [--revoke]"
+writes_workspace = false
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "status"
+summary = "Show Gmail authentication status and profile summary"
+usage = "gmail status [--account <name>]"
+writes_workspace = false
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "list"
+summary = "List recent Gmail messages"
+usage = "gmail list [--query <q>] [--label <name>] [--max <n>] [--format markdown|json]"
+writes_workspace = false
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "read"
+summary = "Read a single Gmail message or thread"
+usage = "gmail read --id <message-id> [--thread] [--format markdown|json]"
+writes_workspace = false
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "search"
+summary = "Search Gmail messages using Gmail query syntax"
+usage = "gmail search <query> [--max <n>] [--format markdown|json]"
+writes_workspace = false
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "labels"
+summary = "List available Gmail labels"
+usage = "gmail labels [--format markdown|json]"
+writes_workspace = false
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "draft"
+summary = "Create a new Gmail draft"
+usage = "gmail draft --to <addr> --subject <subj> --body <text> [--cc <addr>]"
+writes_workspace = false
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "reply"
+summary = "Create a threaded reply draft (or send directly when --send and allow_direct_send=true)"
+usage = "gmail reply --id <message-id> --body <text> [--reply-all] [--send]"
+writes_workspace = false
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "send-draft"
+summary = "Send an existing draft (requires --confirm and allow_direct_send=true)"
+usage = "gmail send-draft --id <draft-id> --confirm"
+writes_workspace = false
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "suggest-tags"
+summary = "Suggest Gmail labels deterministically (dry-run by default)"
+usage = "gmail suggest-tags [--query <q>] [--id <message-id>] [--max <n>] [--apply] [--create-labels] [--format markdown|json]"
+writes_workspace = false
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "apply-label"
+summary = "Apply a Gmail label to a message"
+usage = "gmail apply-label --id <message-id> --label <name> [--create]"
+writes_workspace = false
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "summarize-day"
+summary = "Generate a structured daily email digest"
+usage = "gmail summarize-day [--date today|yesterday|YYYY-MM-DD] [--query <q>] [--label <name>] [--include-sent] [--max <n>] [--format markdown|json] [--write <rel-path>]"
+writes_workspace = true
+network = true
+reload_workspace = false
+
+[[commands]]
+name = "summarize-time"
+summary = "Generate a structured email digest for a relative or explicit time window"
+usage = "gmail summarize-time [--last <dur>] [--since <ts>] [--until <ts>] [--bucket hour|period|day] [--query <q>] [--label <name>] [--include-sent] [--max <n>] [--format markdown|json] [--write <rel-path>]"
+writes_workspace = true
+network = true
+reload_workspace = false

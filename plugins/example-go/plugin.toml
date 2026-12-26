@@ -1,0 +1,5 @@
+name = "example-go"
+version = "0.1.0"
+description = "Minimal working Go plugin for the Blitz CLI and application"
+author = "Blitz Core Team"
+homepage = "https://github.com/retail-cortex/blitz-plugins"

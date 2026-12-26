@@ -1,0 +1,59 @@
+[
+  {
+    "key": "credentials_path",
+    "display_name": "Credentials Path",
+    "description": "Path to Google Desktop OAuth credentials.json (fallback: GMAIL_CREDENTIALS_PATH env var)",
+    "type": "string",
+    "default_value": ""
+  },
+  {
+    "key": "account",
+    "display_name": "Account",
+    "description": "Named account profile used to isolate stored OAuth tokens",
+    "type": "string",
+    "default_value": "default"
+  },
+  {
+    "key": "timezone",
+    "display_name": "Timezone",
+    "description": "IANA timezone for digests (e.g., America/Chicago, UTC, Local)",
+    "type": "string",
+    "default_value": "Local"
+  },
+  {
+    "key": "default_format",
+    "display_name": "Default Format",
+    "description": "Default output format for read, list, search, and summary commands",
+    "type": "select",
+    "list_values": ["markdown", "json"],
+    "default_value": "markdown"
+  },
+  {
+    "key": "max_results",
+    "display_name": "Max Results",
+    "description": "Default maximum number of messages fetched per list/search/digest command (1-500)",
+    "type": "number",
+    "default_value": 25
+  },
+  {
+    "key": "allow_direct_send",
+    "display_name": "Allow Direct Send",
+    "description": "Safety toggle required alongside --send (reply) or --confirm (send-draft) to send emails directly",
+    "type": "boolean",
+    "default_value": false
+  },
+  {
+    "key": "excluded_labels",
+    "display_name": "Excluded Labels",
+    "description": "Gmail labels excluded from tag suggestions",
+    "type": "string_array",
+    "default_value": ["SPAM", "TRASH"]
+  },
+  {
+    "key": "custom_tag_rules",
+    "display_name": "Custom Tag Rules",
+    "description": "Optional rules in the form Label=term1,term2 or Label=@domain.com",
+    "type": "string_array",
+    "default_value": []
+  }
+]

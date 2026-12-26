@@ -1,0 +1,28 @@
+name: Validate Plugins
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "plugins/**"
+      - "scripts/validate_plugins.py"
+  pull_request:
+    paths:
+      - "plugins/**"
+      - "scripts/validate_plugins.py"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Plugin Validator
+        run: python scripts/validate_plugins.py

@@ -1,0 +1,17 @@
+[
+  {
+    "key": "greeting_prefix",
+    "display_name": "Greeting Prefix",
+    "description": "Salutation prefix prepended to greetings",
+    "type": "string",
+    "default_value": "Hello"
+  },
+  {
+    "key": "target_env",
+    "display_name": "Target Environment",
+    "description": "Deployment target environment",
+    "type": "select",
+    "list_values": ["development", "staging", "production"],
+    "default_value": "development"
+  }
+]
