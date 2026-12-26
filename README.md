@@ -151,16 +151,45 @@ python3 scripts/validate_plugins.py
 python3 scripts/validate_plugins.py plugins/example-go
 ```
 
-### Run Plugin Test Suites
-```bash
-# Go plugin tests (with data race detector)
-cd plugins/example-go
-go test -race ./...
-go vet ./...
+### Run Plugin Test Suites & Builds
 
-# Python plugin tests (using uv)
+#### Building & Testing Go Plugins
+In Go workspace mode (`go.work`), running `go build ./...` directly from the root will fail because the root directory itself does not contain a `go.mod`. You can build and test Go plugins using either pattern below:
+
+**Option A: Inside the plugin directory (standard SDLC pattern)**
+```bash
+cd plugins/gmail
+go vet ./...
+go test -race -count=1 ./...
+go build ./cmd/gmail
+```
+
+**Option B: From the monorepo root (specifying module paths)**
+```bash
+# Vet and test all Go plugins across the monorepo:
+go vet ./plugins/example-go/... ./plugins/gmail/...
+go test -race -count=1 ./plugins/example-go/... ./plugins/gmail/...
+
+# Build all Go plugin binaries from root:
+go build ./plugins/example-go/cmd/... ./plugins/gmail/cmd/...
+
+# Or build a specific plugin binary from root:
+go build -o .agents/scratch/gmail ./plugins/gmail/cmd/gmail
+```
+
+#### Running Python Plugin Tests
+```bash
 cd plugins/example-py
 uv run --with pytest pytest
+```
+
+#### Monorepo Automated Pre-PR Check
+```bash
+# Runs validator, Go vet/tests (-race), and Python tests across all plugins
+.agents/scripts/check-all.sh
+
+# Verifies distribution packaging & Go cross-compilation for a specific plugin
+.agents/scripts/dist-plugin.sh <plugin-name>
 ```
 
 ### Local Blitz CLI Commands
@@ -198,4 +227,10 @@ When pushed:
    - `linux/amd64`
    - `linux/arm64`
 3. Packages the plugin into `<plugin-name>-<version>.tar.gz` (excluding test files, build caches, and `.pytest_cache`).
-4. Creates a GitHub Release attached to the tag with release notes.
+## 6. Contributing & License
+
+### Contributing
+Please read [`CONTRIBUTING.md`](./CONTRIBUTING.md) for details on our code of conduct, development lifecycle, and pull request process.
+
+### License
+This repository and all contributed plugins are licensed under the **MIT + NO CLAUDE License (MITNC-1.0)**. See [`LICENSE`](./LICENSE) for the full text. All users and contributors must release their plugins under this license.
