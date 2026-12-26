@@ -61,17 +61,39 @@ Simulate the full CI build and release archive packaging before opening a pull r
    ```
 
 ### Phase 4: PR & Release Tagging
-1. **Commit & PR**:
-   - Branch: `feat/<name>-<feature>` or `fix/<name>-<fix>`.
+1. **Branching & PR scoping**:
+   - Follow the **Branching Strategy** below: branch from `main`, keep PRs scoped strictly to `plugins/<name>/` (+ `go.work` for Go).
    - Commit message: `feat(<name>): <description>` (conventional commits).
    - Trace requirements to specs if applicable (`Implements: CONT-01`).
-   - Keep pull request scoped to the single plugin directory plus registration in `go.work`.
 2. **Release tagging**:
    - Once merged to `main`, push a version-prefixed tag to trigger `.github/workflows/release.yml`:
      ```bash
      git tag <plugin-name>/vX.Y.Z
      git push origin <plugin-name>/vX.Y.Z
      ```
+
+### Branching Strategy & Monorepo Isolation
+Because this monorepo hosts multiple independent plugins released on decoupled schedules, strict branch scoping is enforced:
+
+#### 1. Branch Naming Taxonomy
+Every branch must be prefixed with the change type and scoped to the plugin:
+- `feat/<plugin-name>/<feature>` — new plugin or feature (e.g. `feat/gmail/auth-flow`)
+- `fix/<plugin-name>/<bug>` — bug fix (e.g. `fix/gmail/mime-crlf-handling`)
+- `docs/<plugin-name>/<topic>` — plugin documentation (e.g. `docs/gmail/oauth-setup`)
+- `infra/<component>` — monorepo CI or harness changes (e.g. `infra/ci-go-cache`)
+
+#### 2. Isolation Rules
+- **Single-Plugin Scope**: A feature/fix branch touches exactly one `plugins/<name>/` directory (plus root `go.work` when registering a Go module). Never mix changes across multiple plugins in the same branch.
+- **Base Branch**: Always branch from `origin/main`. Rebase onto `main` before opening a pull request (`git rebase origin/main`).
+- **Parallel Development via Worktrees**: For working on multiple plugins in parallel without checkout conflicts:
+  ```bash
+  git worktree add ../blitz-<plugin> -b feat/<plugin>/<feature> main
+  ```
+
+#### 3. PR & Merge Policy
+- **Merge Style**: Squash-and-merge or rebase-and-merge to `main`.
+- **Commit Format**: Conventional commit syntax with plugin scope: `feat(<name>): <description>` or `fix(<name>): <description>`.
+- **Independent Tagged Releases**: Releases are triggered solely from `main` via `<plugin-name>/vX.Y.Z` tags, ensuring completely decoupled release lifecycles.
 
 ## Project
 A multi-language GitHub monorepo housing self-contained Blitz plugins written in Go and Python. Each directory under `plugins/` is an independent plugin compatible with `blitz --plugin-dir <path>` and `blitz plugin install <path>`.
