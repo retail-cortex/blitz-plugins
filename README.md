@@ -226,7 +226,7 @@ When pushed:
    - `darwin/amd64`
    - `linux/amd64`
    - `linux/arm64`
-3. Packages the plugin into `<plugin-name>-<version>.tar.gz` (excluding test files, build caches, and `.pytest_cache`).
+3. Packages the plugin into `<plugin-name>-<version>.zip` (preserving directory structure and POSIX permissions, excluding test files and build caches). Blitz natively imports and installs plugins from `.zip` packages.
 ## 6. Contributing & License
 
 ### Contributing

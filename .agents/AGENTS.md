@@ -54,7 +54,7 @@ Simulate the full CI build and release archive packaging before opening a pull r
    - Validates manifests against schema (`validate_plugins.py`).
    - For Go: cross-compiles static binaries (`CGO_ENABLED=0`) across all 4 release targets (`darwin/arm64`, `darwin/amd64`, `linux/amd64`, `linux/arm64`) into `.agents/scratch/dist/`.
    - For Python: validates bytecode compilation and syntax.
-   - Builds simulated release tarball `<name>-<version>.tar.gz` and verifies no tests (`*_test.go`, `tests/`), `.venv`, or bytecode leak into the archive.
+   - Builds simulated release archive `<name>-<version>.zip` and verifies no tests (`*_test.go`, `tests/`), `.venv`, or bytecode leak into the archive.
 2. **Full monorepo check**:
    ```bash
    .agents/scripts/check-all.sh
@@ -150,7 +150,7 @@ When a spec changes, revisit the skills with `/skills update` and the agents wit
 
 ## Gotchas
 - `go.work` must be updated whenever a new Go plugin module is added.
-- `release.yml` cross-compiles Go plugins with `CGO_ENABLED=0` for `darwin/arm64`, `darwin/amd64`, `linux/amd64`, and `linux/arm64`, and excludes `tests/` and `*_test.go` from the release tarball.
+- `release.yml` cross-compiles Go plugins with `CGO_ENABLED=0` for `darwin/arm64`, `darwin/amd64`, `linux/amd64`, and `linux/arm64`, and excludes `tests/` and `*_test.go` from the release `.zip` archive.
 
 ## Harness Locations
 - Skills: `.agents/skills/<name>/SKILL.md`

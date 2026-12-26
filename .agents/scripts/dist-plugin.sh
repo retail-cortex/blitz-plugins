@@ -87,26 +87,31 @@ else
 fi
 
 # 3. Simulate Release Archive Packaging (matching .github/workflows/release.yml)
-echo "==> [3/4] Creating simulated release tarball..."
-TARBALL="${SCRATCH_DIR}/${PLUGIN_NAME}-${VERSION}.tar.gz"
+echo "==> [3/4] Creating simulated release zip archive..."
+ZIPFILE="${SCRATCH_DIR}/${PLUGIN_NAME}-${VERSION}.zip"
+rm -f "${ZIPFILE}"
 
-tar -czf "${TARBALL}" \
-  --exclude="tests" \
-  --exclude="*_test.go" \
-  --exclude="__pycache__" \
-  --exclude="*.pyc" \
-  --exclude=".pytest_cache" \
-  --exclude=".venv" \
-  --exclude=".DS_Store" \
-  -C "${REPO_ROOT}/plugins" "${PLUGIN_NAME}"
+(
+  cd "${REPO_ROOT}/plugins"
+  zip -r -q "${ZIPFILE}" "${PLUGIN_NAME}" \
+    -x "${PLUGIN_NAME}/tests/*" \
+    -x "${PLUGIN_NAME}/*_test.go" \
+    -x "${PLUGIN_NAME}/**/__pycache__/*" \
+    -x "${PLUGIN_NAME}/**/*.pyc" \
+    -x "${PLUGIN_NAME}/.pytest_cache/*" \
+    -x "${PLUGIN_NAME}/.venv/*" \
+    -x "${PLUGIN_NAME}/*.out" \
+    -x "${PLUGIN_NAME}/*.test" \
+    -x "${PLUGIN_NAME}/.DS_Store"
+)
 
-echo "    Created: ${TARBALL#${REPO_ROOT}/} ($(du -h "${TARBALL}" | cut -f1))"
+echo "    Created: ${ZIPFILE#${REPO_ROOT}/} ($(du -h "${ZIPFILE}" | cut -f1))"
 
 # 4. Inspect Archive Contents & Invariants
 echo "==> [4/4] Verifying archive contents & monorepo invariants..."
 
 # Verify no test files leaked into release archive
-LEAKED_TESTS="$(tar -tzf "${TARBALL}" | grep -E "(_test\.go$|/tests/|\.pytest_cache|__pycache__)" || true)"
+LEAKED_TESTS="$(unzip -l "${ZIPFILE}" | grep -E "(_test\.go$|/tests/|\.pytest_cache|__pycache__)" || true)"
 if [[ -n "${LEAKED_TESTS}" ]]; then
   echo "Error: test files leaked into distribution archive:" >&2
   echo "${LEAKED_TESTS}" >&2

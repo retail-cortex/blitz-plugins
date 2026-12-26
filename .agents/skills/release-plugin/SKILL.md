@@ -24,4 +24,4 @@ Serves spec `003-ci-and-release` (`REL-01`, `REL-02`, `REL-03`).
    git tag <plugin-name>/vX.Y.Z
    git push origin main <plugin-name>/vX.Y.Z
    ```
-6. Note that `release.yml` cross-compiles Go binaries (`darwin/arm64`, `darwin/amd64`, `linux/amd64`, `linux/arm64` with `CGO_ENABLED=0`), packages `<plugin-name>-vX.Y.Z.tar.gz`, and publishes the GitHub Release.
+6. Note that `release.yml` cross-compiles Go binaries (`darwin/arm64`, `darwin/amd64`, `linux/amd64`, `linux/arm64` with `CGO_ENABLED=0`), packages `<plugin-name>-vX.Y.Z.zip` (for native Blitz import), and publishes the GitHub Release.

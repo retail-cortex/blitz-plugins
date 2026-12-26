@@ -100,17 +100,26 @@ jobs:
         run: |
           plugin_name="${{ steps.parse_tag.outputs.plugin_name }}"
           version="${{ steps.parse_tag.outputs.version }}"
-          archive_name="${plugin_name}-${version}.tar.gz"
+          archive_name="${plugin_name}-${version}.zip"
 
-          # Create archive excluding test files and Go build caches
-          tar \
-            --exclude='tests' \
-            --exclude='*_test.go' \
-            --exclude='__pycache__' \
-            --exclude='*.pyc' \
-            --exclude='.pytest_cache' \
-            -czf "${archive_name}" \
-            -C plugins "${plugin_name}"
+          # Install zip if not present
+          if ! command -v zip >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y zip
+          fi
+
+          # Create zip archive from plugins/ directory excluding tests and caches
+          cd plugins
+          zip -r -q "../${archive_name}" "${plugin_name}" \
+            -x "${plugin_name}/tests/*" \
+            -x "${plugin_name}/*_test.go" \
+            -x "${plugin_name}/**/__pycache__/*" \
+            -x "${plugin_name}/**/*.pyc" \
+            -x "${plugin_name}/.pytest_cache/*" \
+            -x "${plugin_name}/.venv/*" \
+            -x "${plugin_name}/*.out" \
+            -x "${plugin_name}/*.test" \
+            -x "${plugin_name}/.DS_Store"
+          cd ..
 
           echo "archive_name=${archive_name}" >> "$GITHUB_OUTPUT"
         id: package
