@@ -95,11 +95,16 @@ func runStatus(ctx context.Context, d Deps, args []string) (ResponseEnvelope, er
 	if err != nil {
 		return ResponseEnvelope{}, err
 	}
+	authSource := auth.BlitzAuthSource(d.Getenv)
+	if authSource == "" {
+		authSource = "local"
+	}
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "Authenticated as **%s** (account: `%s`)\n", prof.EmailAddress, *account)
+	fmt.Fprintf(&sb, "Authenticated as **%s** (account: `%s`, auth: `%s`)\n", prof.EmailAddress, *account, authSource)
 	fmt.Fprintf(&sb, "- Total messages: %d\n- Total threads: %d\n- Direct send enabled: %t", prof.MessagesTotal, prof.ThreadsTotal, d.Config.AllowDirectSend)
 	return okEnvelope(sb.String(), map[string]any{
 		"account":         *account,
+		"authSource":      authSource,
 		"profile":         prof,
 		"allowDirectSend": d.Config.AllowDirectSend,
 	}), nil

@@ -73,6 +73,13 @@ func (d *Deps) client(ctx context.Context, account, credPath string, readonly bo
 	if d.ClientFactory != nil {
 		return d.ClientFactory(ctx, account, credPath, readonly)
 	}
+	if ts, ok, err := auth.BlitzTokenSource(ctx, d.Getenv, nil, auth.DefaultBlitzProvider); err != nil {
+		return nil, err
+	} else if ok {
+		httpClient := oauth2.NewClient(ctx, ts)
+		httpClient.Timeout = 30 * time.Second
+		return gmailapi.NewHTTPClient(httpClient, gmailapi.DefaultBaseURL), nil
+	}
 	a, err := d.authenticator()
 	if err != nil {
 		return nil, err
